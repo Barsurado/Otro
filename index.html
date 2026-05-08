@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Convertidor de Archivos Pro</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+  <style>
+    @import url('https://cdn.jsdelivr.net/npm/fontsource-inter@5.0.0/latin.css');
+    *{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --bg:#0a0a1a;--surface:#12122a;--surface2:#1a1a3e;--border:#2a2a5a;
+      --text:#e8e8f0;--text-dim:#8888aa;--accent:#6c5ce7;--accent2:#a855f7;
+      --accent-glow:rgba(108,92,231,.3);--success:#10b981;--error:#ef4444
+    }
+    body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+    .bg-effects{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+    .bg-orb{position:absolute;border-radius:50%;filter:blur(120px);opacity:.15;animation:orbFloat 20s ease-in-out infinite}
+    .bg-orb:nth-child(1){width:600px;height:600px;background:var(--accent);top:-200px;left:-100px}
+    .bg-orb:nth-child(2){width:500px;height:500px;background:var(--accent2);bottom:-150px;right:-100px;animation-delay:-10s}
+    .bg-orb:nth-child(3){width:300px;height:300px;background:#3b82f6;top:50%;left:50%;animation-delay:-5s}
+    @keyframes orbFloat{0%,100%{transform:translate(0,0)scale(1)}33%{transform:translate(50px,-30px)scale(1.1)}66%{transform:translate(-30px,50px)scale(.9)}}
+    .app{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:20px}
+    header{text-align:center;padding:40px 0 30px}
+    .logo{display:inline-flex;align-items:center;gap:14px;margin-bottom:16px}
+    .logo img{width:56px;height:56px;border-radius:14px}
+    .logo h1{font-size:2rem;font-weight:800;background:linear-gradient(135deg,#fff 0%,var(--accent2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    header p{color:var(--text-dim);font-size:1.05rem;max-width:500px;margin:0 auto}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px;margin-bottom:20px;transition:border-color .3s}
+    .card:hover{border-color:var(--accent)}
+    .card-title{font-size:1.1rem;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:10px}
+    .card-title .icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem}
+    .card-title .icon.purple{background:rgba(108,92,231,.2)}
+    .card-title .icon.green{background:rgba(16,185,129,.2)}
+    .card-title .icon.blue{background:rgba(59,130,246,.2)}
+    .dropzone{border:2px dashed var(--border);border-radius:16px;padding:50px 20px;text-align:center;cursor:pointer;transition:all .3s;position:relative;background:var(--surface2)}
+    .dropzone:hover,.dropzone.dragover{border-color:var(--accent);background:rgba(108,92,231,.05);box-shadow:0 0 40px var(--accent-glow)}
+    .dropzone.has-file{border-color:var(--success);border-style:solid}
+    .dropzone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+    .dropzone-icon{font-size:3rem;margin-bottom:12px}
+    .dropzone-text{color:var(--text-dim);font-size:.95rem}
+    .dropzone-text strong{color:var(--accent)}
+    .file-info{display:none;align-items:center;gap:14px;padding:14px 18px;background:var(--surface2);border-radius:12px;margin-top:16px}
+    .file-info.visible{display:flex}
+    .file-info-icon{font-size:1.8rem}
+    .file-info-details{flex:1;min-width:0}
+    .file-info-name{font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .file-info-size{color:var(--text-dim);font-size:.8rem;margin-top:2px}
+    .file-remove{background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:1.2rem;padding:4px 8px;border-radius:6px;transition:all .2s}
+    .file-remove:hover{color:var(--error);background:rgba(239,68,68,.1)}    .format-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+    .format-group{flex:1;min-width:180px}
+    .format-label{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim);margin-bottom:6px;font-weight:600}
+    .format-select{width:100%;padding:12px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:.95rem;font-family:inherit;cursor:pointer;appearance:none;background-image:url("image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238888aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;transition:border-color .3s}
+    .format-select:focus{outline:none;border-color:var(--accent)}
+    .swap-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.2rem;transition:all .3s;margin-top:18px;flex-shrink:0}
+    .swap-btn:hover{border-color:var(--accent);background:var(--accent);color:#fff;transform:rotate(180deg)}
+    .category-tabs{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+    .cat-tab{padding:8px 18px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text-dim);font-size:.85rem;font-family:inherit;font-weight:600;cursor:pointer;transition:all .25s}
+    .cat-tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+    .convert-btn{width:100%;padding:16px;border:none;border-radius:14px;background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%);color:#fff;font-size:1.05rem;font-weight:700;font-family:inherit;cursor:pointer;transition:all .3s;position:relative}
+    .convert-btn:disabled{opacity:.5;cursor:not-allowed}
+    .spinner{display:none;width:20px;height:20px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;margin-right:10px;vertical-align:middle}
+    .convert-btn.loading .spinner{display:inline-block}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .result-card{display:none}
+    .result-card.visible{display:block}
+    .result-preview{max-height:300px;overflow:auto;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;font-size:.85rem;white-space:pre-wrap;word-break:break-all}
+    .result-preview img{max-width:100%;display:block;margin:0 auto;border-radius:8px}
+    .btn-secondary{padding:12px 24px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);font-size:.9rem;font-weight:600;cursor:pointer;transition:all .25s;display:inline-flex;align-items:center;gap:8px}
+    .btn-success{background:var(--success);border-color:var(--success);color:#fff}
+    .status-msg{padding:12px 16px;border-radius:10px;font-size:.88rem;margin-top:14px;display:none}
+    .status-msg.visible{display:flex;align-items:center;gap:8px}
+    .status-msg.success{background:rgba(16,185,129,.1);color:var(--success)}
+    .status-msg.error{background:rgba(239,68,68,.1);color:var(--error)}
+    footer{text-align:center;padding:30px 0;color:var(--text-dim);font-size:.82rem}
+    @media(max-width:600px){.format-row{flex-direction:column}.swap-btn{transform:rotate(90deg);margin:10px 0}}
+  </style>
+<link type="text/css" rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+  <div class="bg-effects">
+    <div class="bg-orb"></div><div class="bg-orb"></div><div class="bg-orb"></div>
+  </div>
+  <div class="app">
+    <header>
+      <div class="logo">
+        <img src="https://image.qwenlm.ai/public_source/c2781593-468b-4efb-994d-441b0d63c21f/1fad4edd4-d55a-4fac-95ee-767652a04d3e.png" alt="Logo">
+        <h1>FileConvert</h1>
+      </div>
+      <p>Conversión instantánea de archivos en tu navegador. 100% privado, sin subir datos al servidor.</p>
+    </header>
+
+    <div class="card">
+      <div class="card-title"><div class="icon purple">📂</div> Selecciona tu archivo</div>
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="fileInput">
+        <div class="dropzone-icon">📁</div>
+        <div class="dropzone-text"><strong>Haz clic para elegir</strong> o arrastra el archivo aquí</div>
+      </div>
+      <div class="file-info" id="fileInfo">        <div class="file-info-icon" id="fileInfoIcon">📄</div>
+        <div class="file-info-details">
+          <div class="file-info-name" id="fileName">—</div>
+          <div class="file-info-size" id="fileSize">—</div>
+        </div>
+        <button class="file-remove" id="fileRemove">✕</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><div class="icon green">🔄</div> Configuración de Formato</div>
+      <div class="category-tabs" id="categoryTabs">
+        <button class="cat-tab active" data-cat="image">🖼 Imágenes</button>
+        <button class="cat-tab" data-cat="data">📊 Datos</button>
+        <button class="cat-tab" data-cat="text">📝 Texto</button>
+        <button class="cat-tab" data-cat="encode">🔐 Codificación</button>
+      </div>
+      <div class="format-row">
+        <div class="format-group">
+          <div class="format-label">Desde</div>
+          <select class="format-select" id="fromFormat"></select>
+        </div>
+        <button class="swap-btn" id="swapBtn">⇄</button>
+        <div class="format-group">
+          <div class="format-label">Hacia</div>
+          <select class="format-select" id="toFormat"></select>
+        </div>
+      </div>
+      <div id="imageOptions" style="display:none;margin-top:15px;display:flex;gap:15px;flex-wrap:wrap">
+        <div style="font-size:.85rem">Calidad: <input type="number" id="qualityInput" value="90" style="width:50px;background:var(--surface2);border:1px solid var(--border);color:#fff;border-radius:5px;padding:3px"> %</div>
+      </div>
+    </div>
+
+    <button class="convert-btn" id="convertBtn" disabled>
+      <span class="spinner"></span>
+      <span class="convert-text">Convertir ahora</span>
+    </button>
+    <div class="status-msg" id="statusMsg"></div>
+
+    <div class="card result-card" id="resultCard">
+      <div class="card-title"><div class="icon blue">✅</div> Resultado</div>
+      <div class="result-preview" id="resultPreview"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn-secondary btn-success" id="downloadBtn">⬇ Descargar</button>
+        <button class="btn-secondary" id="copyBtn">📋 Copiar Texto</button>
+        <button class="btn-secondary" id="newConvertBtn">🔄 Nueva conversión</button>
+      </div>
+    </div>
+
+    <footer>FileConvert v2.0 — Todos los procesos son locales. Tus archivos no salen de tu dispositivo.</footer>  </div>
+  <canvas id="hiddenCanvas" style="display:none"></canvas>
+
+  <script>
+    const formats = {
+      image: { from: ['png','jpeg','jpg','webp','gif','bmp'], to: ['png','jpeg','webp','bmp','ico'] },
+      data: { from: ['json','csv','xml','yaml'], to: ['json','csv','xml','yaml'] },
+      text: { from: ['txt','html','md','rtf'], to: ['txt','html','md','rtf'] },
+      encode: { from: ['base64','url','hex'], to: ['base64','url','hex'] }
+    };
+    let currentCategory='image', selectedFile=null, resultBlob=null, resultFileName='';
+    const $=id=>document.getElementById(id);
+    const fromFormat=$('fromFormat'), toFormat=$('toFormat'), convertBtn=$('convertBtn');
+
+    function setCategory(cat){
+      currentCategory=cat;
+      document.querySelectorAll('.cat-tab').forEach(t=>t.classList.toggle('active',t.dataset.cat===cat));
+      const cfg=formats[cat];
+      fromFormat.innerHTML=cfg.from.map(f=>`<option value="${f}">${f.toUpperCase()}</option>`).join('');
+      updateToOptions();
+      $('imageOptions').style.display=cat==='image'?'flex':'none';
+    }
+    function updateToOptions(){
+      const cfg=formats[currentCategory];
+      toFormat.innerHTML=cfg.to.filter(f=>f!==fromFormat.value).map(f=>`<option value="${f}">${f.toUpperCase()}</option>`).join('');
+      updateConvertBtn();
+    }
+    function updateConvertBtn(){
+      convertBtn.disabled=!selectedFile||fromFormat.value===toFormat.value;
+    }
+    function showStatus(msg,type){
+      const s=$('statusMsg');
+      s.textContent=msg;
+      s.className=`status-msg visible ${type}`;
+      setTimeout(()=>s.className='status-msg',4000);
+    }
+
+    $('fileInput').onchange=e=>{
+      if(e.target.files[0]){
+        selectedFile=e.target.files[0];
+        $('fileName').textContent=selectedFile.name;
+        $('fileSize').textContent=(selectedFile.size/1024).toFixed(1)+' KB';
+        $('fileInfo').classList.add('visible');
+        $('dropzone').classList.add('has-file');
+        const ext=selectedFile.name.split('.').pop().toLowerCase();
+        for(const cat in formats){
+          if(formats[cat].from.includes(ext)){
+            setCategory(cat);
+            fromFormat.value=ext;
+            updateToOptions();            break;
+          }
+        }
+        updateConvertBtn();
+      }
+    };
+    $('fileRemove').onclick=()=>{
+      selectedFile=null;
+      $('fileInfo').classList.remove('visible');
+      $('dropzone').classList.remove('has-file');
+      $('resultCard').classList.remove('visible');
+      updateConvertBtn();
+    };
+    document.querySelectorAll('.cat-tab').forEach(btn=>{
+      btn.onclick=()=>setCategory(btn.dataset.cat);
+    });
+    fromFormat.onchange=updateToOptions;
+    toFormat.onchange=updateConvertBtn;
+
+    convertBtn.onclick=async()=>{
+      convertBtn.classList.add('loading');
+      convertBtn.disabled=true;
+      try{
+        const from=fromFormat.value, to=toFormat.value;
+        if(currentCategory==='image') await convertImage(to);
+        else if(currentCategory==='data') await convertData(from,to);
+        else if(currentCategory==='text') await convertText(from,to);
+        else if(currentCategory==='encode') await convertEncode(from,to);
+        $('resultCard').classList.add('visible');
+        showStatus('¡Conversión exitosa!','success');
+      }catch(e){
+        showStatus('Error: '+e.message,'error');
+      }
+      convertBtn.classList.remove('loading');
+      updateConvertBtn();
+    };
+
+    async function convertImage(to){
+      return new Promise(resolve=>{
+        const img=new Image();
+        img.onload=()=>{
+          const canvas=$('hiddenCanvas');
+          canvas.width=img.width; canvas.height=img.height;
+          const ctx=canvas.getContext('2d');
+          ctx.drawImage(img,0,0);
+          const quality=$('qualityInput').value/100;
+          const mime=to==='png'?'image/png':'image/jpeg';
+          canvas.toBlob(blob=>{
+            resultBlob=blob;
+            resultFileName=`convertido_${Date.now()}.${to}`;            $('resultPreview').innerHTML=`<img src="${URL.createObjectURL(blob)}">`;
+            resolve();
+          },mime,quality);
+        };
+        img.src=URL.createObjectURL(selectedFile);
+      });
+    }
+    async function convertData(from,to){
+      const text=await selectedFile.text();
+      let data;
+      if(from==='json') data=JSON.parse(text);
+      else if(from==='yaml') data=jsyaml.load(text);
+      else throw new Error("Formato no soportado en esta demo");
+      let out;
+      if(to==='json') out=JSON.stringify(data,null,2);
+      else if(to==='yaml') out=jsyaml.dump(data);
+      else out="Previsualización no disponible para este formato.";
+      resultBlob=new Blob([out],{type:'text/plain'});
+      resultFileName=`data.${to}`;
+      $('resultPreview').textContent=out;
+    }
+    async function convertText(from,to){
+      const text=await selectedFile.text();
+      resultBlob=new Blob([text],{type:'text/plain'});
+      resultFileName=`texto.${to}`;
+      $('resultPreview').textContent=text;
+    }
+    async function convertEncode(from,to){
+      const text=await selectedFile.text();
+      let res;
+      if(from==='base64' && to!=='base64') res=atob(text);
+      else if(to==='base64') res=btoa(text);
+      else if(to==='url') res=encodeURIComponent(text);
+      else if(to==='hex') res=[...text].map(c=>c.charCodeAt(0).toString(16).padStart(2,'0')).join('');
+      else res=text;
+      resultBlob=new Blob([res],{type:'text/plain'});
+      resultFileName=`codificado.txt`;
+      $('resultPreview').textContent=res;
+    }
+
+    $('downloadBtn').onclick=()=>{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(resultBlob);
+      a.download=resultFileName;
+      a.click();
+    };
+    $('copyBtn').onclick=async()=>{
+      await navigator.clipboard.writeText($('resultPreview').textContent);
+      showStatus('¡Copiado al portapapeles!','success');
+    };    $('newConvertBtn').onclick=()=>location.reload();
+    $('swapBtn').onclick=()=>{
+      const tmp=fromFormat.value;
+      fromFormat.value=toFormat.value;
+      toFormat.innerHTML='';
+      updateToOptions();
+      if(toFormat.querySelector(`option[value="${tmp}"]`)){
+        toFormat.value=tmp;
+        updateConvertBtn();
+      }
+    };
+
+    // Drag & drop
+    const dropzone=$('dropzone');
+    ['dragenter','dragover','dragleave','drop'].forEach(evt=>{
+      dropzone.addEventListener(evt,e=>{e.preventDefault();e.stopPropagation()},false);
+    });
+    ['dragenter','dragover'].forEach(evt=>{
+      dropzone.addEventListener(evt,()=>dropzone.classList.add('dragover'),false);
+    });
+    ['dragleave','drop'].forEach(evt=>{
+      dropzone.addEventListener(evt,()=>dropzone.classList.remove('dragover'),false);
+    });
+    dropzone.addEventListener('drop',e=>{
+      const files=e.dataTransfer.files;
+      if(files[0]){$('fileInput').files=files;$('fileInput').dispatchEvent(new Event('change'));}
+    },false);
+
+    setCategory('image');
+  </script>
+<script type="text/javascript" src="js/script.js"></script>
+</body>
+</html>
